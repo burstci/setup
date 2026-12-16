@@ -1,0 +1,56 @@
+name: burstci setup
+description: "Keep burstci test-selection records in the GitHub Actions cache (PRs start from the main record and keep their own)"
+inputs:
+  mode:
+    description: "select or all. Empty decides by the event: select on pull_request and merge_group, all otherwise"
+    default: ""
+  key:
+    description: "Cache key suffix. Defaults to the job id and matrix index, so each job keeps its own record"
+    default: ""
+  token:
+    description: "Token with actions: write, used to delete this branch's older records so only the latest one stays"
+    default: ${{ github.token }}
+outputs:
+  mode:
+    description: "Resolved mode (select / all)"
+    value: ${{ steps.mode.outputs.mode }}
+runs:
+  using: composite
+  steps:
+    - id: mode
+      shell: bash
+      env:
+        REQUESTED_MODE: ${{ inputs.mode }}
+        REQUESTED_KEY: ${{ inputs.key }}
+        EVENT_NAME: ${{ github.event_name }}
+        JOB_KEY: ${{ github.job }}-${{ strategy.job-index }}
+      run: |
+        mode="$REQUESTED_MODE"
+        if [ -z "$mode" ]; then
+          case "$EVENT_NAME" in
+            pull_request|pull_request_target|merge_group) mode=select ;;
+            *) mode=all ;;
+          esac
+        fi
+        case "$mode" in select|all) ;; *) echo "::error::burstci: unknown mode '$mode'"; exit 1 ;; esac
+        key="${REQUESTED_KEY:-$JOB_KEY}"
+        echo "BURSTCI_MODE=$mode" >> "$GITHUB_ENV"
+        echo "BURSTCI_STORE_DIRECTORY=$GITHUB_WORKSPACE/.burstci" >> "$GITHUB_ENV"
+        echo "mode=$mode" >> "$GITHUB_OUTPUT"
+        echo "key=burstci-v2-$key" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v6
+      with:
+        path: .burstci/records
+        key: ${{ steps.mode.outputs.key }}-${{ github.sha }}-${{ github.run_attempt }}
+        restore-keys: ${{ steps.mode.outputs.key }}-
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REPOSITORY: ${{ github.repository }}
+        CACHE_REF: ${{ github.ref }}
+        KEY_PREFIX: ${{ steps.mode.outputs.key }}-
+      run: |
+        listing=$(gh api -X GET "repos/$REPOSITORY/actions/caches" -f key="$KEY_PREFIX" -f ref="$CACHE_REF" -f per_page=100 --jq '.actions_caches[].id' 2>/dev/null) || { echo "::warning::burstci: older records were kept because the token cannot list caches (grant actions: write)"; exit 0; }
+        for cache_id in $listing; do
+          gh api -X DELETE "repos/$REPOSITORY/actions/caches/$cache_id" >/dev/null 2>&1 || { echo "::warning::burstci: older records were kept because the token cannot delete caches (grant actions: write)"; exit 0; }
+        done
