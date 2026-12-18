@@ -12,12 +12,16 @@ permissions:
 
 steps:
   - uses: actions/checkout@v7
-  - uses: burstci/setup@v1
+  - id: burstci
+    uses: burstci/setup@v1
   - ...
   - run: npx vitest run
+    env:
+      XXX: ${{ steps.burstci.outputs.mode }}
 ```
 
 テストを流す手順より前に置き、テストツールは `@burstci/vitest` などの burstci プラグインを入れた設定にします。
+この action は環境変数を設定しません。output の `mode` を、設定が読む名前でテストに渡します (例: `burstci({ mode: process.env.XXX === "all" ? "all" : "select" })`)。変数名は自由です (burstci は読みません)。
 
 ## 動き
 
@@ -31,8 +35,6 @@ steps:
 - job の始めに、今のブランチの最新の記録を戻します。ブランチに無ければ main の記録を使います。
 - 戻した後に同じブランチの古い記録を消し、job の終わりに今回の記録を残します。ブランチごと・job ごとに最新の 1 つだけが残ります。消すには `actions: write` が要ります (無い時は警告を出して残します)。
 - キャッシュの鍵は job 名と matrix の番号で分けるので、job ごとに別の記録を持ちます。
-
-後の手順に `BURSTCI_MODE` と `BURSTCI_STORE_DIRECTORY` (`$GITHUB_WORKSPACE/.burstci`) を渡します。
 
 ## 入力
 

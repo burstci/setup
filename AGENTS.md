@@ -12,7 +12,7 @@
 ## Layout
 
 - `action.yml` is the action, and `.github/workflows/test.yml` runs it for every mode and lints workflows.
-- Environment variables that the action sets start with `BURSTCI_` and match the names `@burstci/core` reads.
+- The action sets no environment variable for later steps; the mode leaves only as the `mode` output, because burstci reads its mode from the customer's config.
 - Pass inputs and expressions to `run:` steps through `env`, never inline in the script, to keep them out of shell injection.
 - If the directory you work in has an `AGENTS.md`, it adds rules for that directory.
 - Files are kebab-case.

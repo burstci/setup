@@ -34,8 +34,6 @@ runs:
         fi
         case "$mode" in select|all) ;; *) echo "::error::burstci: unknown mode '$mode'"; exit 1 ;; esac
         key="${REQUESTED_KEY:-$JOB_KEY}"
-        echo "BURSTCI_MODE=$mode" >> "$GITHUB_ENV"
-        echo "BURSTCI_STORE_DIRECTORY=$GITHUB_WORKSPACE/.burstci" >> "$GITHUB_ENV"
         echo "mode=$mode" >> "$GITHUB_OUTPUT"
         echo "key=burstci-v2-$key" >> "$GITHUB_OUTPUT"
     - uses: actions/cache@v6
