@@ -26,7 +26,7 @@ jobs:
         with:
           mode: ${{ matrix.mode }}
 
-      - name: Check outputs and env
+      - name: Check outputs
         shell: bash
         env:
           REQUESTED_MODE: ${{ matrix.mode }}
@@ -38,8 +38,7 @@ jobs:
             if [ "$EVENT_NAME" = pull_request ]; then expected=select; else expected=all; fi
           fi
           [ "$ACTUAL_MODE" = "$expected" ] || { echo "mode: expected $expected, got $ACTUAL_MODE"; exit 1; }
-          [ "$BURSTCI_MODE" = "$expected" ] || { echo "BURSTCI_MODE: expected $expected, got $BURSTCI_MODE"; exit 1; }
-          [ "$BURSTCI_STORE_DIRECTORY" = "$GITHUB_WORKSPACE/.burstci" ] || { echo "BURSTCI_STORE_DIRECTORY: $BURSTCI_STORE_DIRECTORY"; exit 1; }
+          [ -z "${BURSTCI_MODE:-}" ] || { echo "BURSTCI_MODE should not be set, got $BURSTCI_MODE"; exit 1; }
           mkdir -p .burstci/records/_root && echo test > .burstci/records/_root/probe.json.gz
 
   one-record-per-job:

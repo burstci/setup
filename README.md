@@ -12,12 +12,16 @@ permissions:
 
 steps:
   - uses: actions/checkout@v7
-  - uses: burstci/setup@v1
+  - id: burstci
+    uses: burstci/setup@v1
   - ...
   - run: npx vitest run
+    env:
+      TEST_MODE: ${{ steps.burstci.outputs.mode }}
 ```
 
 Put the action before the step that runs your tests, and set up the test tool with a burstci plugin such as `@burstci/vitest`.
+The action sets no environment variable: pass its `mode` output to your tests under a name your config reads, as in `burstci({ mode: process.env.TEST_MODE === "all" ? "all" : "select" })`.
 
 ## Behavior
 
@@ -31,8 +35,6 @@ Both modes use the cache the same way.
 - At the start of the job, the action restores the latest record of the current branch, or the one from main when the branch has none.
 - After restoring, it deletes the older records of the same branch and saves the new one at the end of the job, so each branch keeps only its latest record per job. Deleting needs `actions: write`; without it the action warns and keeps them.
 - The cache key is split by job id and matrix index, so each job keeps its own record.
-
-The action passes `BURSTCI_MODE` and `BURSTCI_STORE_DIRECTORY` (`$GITHUB_WORKSPACE/.burstci`) to later steps.
 
 ## Inputs
 
