@@ -17,11 +17,11 @@ steps:
   - ...
   - run: npx vitest run
     env:
-      TEST_MODE: ${{ steps.burstci.outputs.mode }}
+      XXX: ${{ steps.burstci.outputs.mode }}
 ```
 
 Put the action before the step that runs your tests, and set up the test tool with a burstci plugin such as `@burstci/vitest`.
-The action sets no environment variable: pass its `mode` output to your tests under a name your config reads, as in `burstci({ mode: process.env.TEST_MODE === "all" ? "all" : "select" })`.
+The action sets no environment variable: pass its `mode` output to your tests under a name your config reads, as in `burstci({ mode: process.env.XXX === "all" ? "all" : "select" })`. The variable name is up to you; burstci does not read it.
 
 ## Behavior
 

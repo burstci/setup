@@ -17,11 +17,11 @@ steps:
   - ...
   - run: npx vitest run
     env:
-      TEST_MODE: ${{ steps.burstci.outputs.mode }}
+      XXX: ${{ steps.burstci.outputs.mode }}
 ```
 
 テストを流す手順より前に置き、テストツールは `@burstci/vitest` などの burstci プラグインを入れた設定にします。
-この action は環境変数を設定しません。output の `mode` を、設定が読む名前でテストに渡します (例: `burstci({ mode: process.env.TEST_MODE === "all" ? "all" : "select" })`)。
+この action は環境変数を設定しません。output の `mode` を、設定が読む名前でテストに渡します (例: `burstci({ mode: process.env.XXX === "all" ? "all" : "select" })`)。変数名は自由です (burstci は読みません)。
 
 ## 動き
 
