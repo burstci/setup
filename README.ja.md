@@ -6,41 +6,54 @@
 テストを流す手順の前に 1 行足します。
 
 ```yaml
-permissions:
-  actions: write
-  contents: read
-
 steps:
   - uses: actions/checkout@v7
-  - id: burstci
-    uses: burstci/setup@v1
+  - uses: burstci/setup@v1
   - ...
   - run: npx vitest run
     env:
-      XXX: ${{ steps.burstci.outputs.mode }}
+      TEST_MODE: ${{ github.ref_name == 'main' && 'all' || 'select' }}
 ```
 
 テストを流す手順より前に置き、テストツールは `@burstci/vitest` などの burstci プラグインを入れた設定にします。
-この action は環境変数を設定しません。output の `mode` を、設定が読む名前でテストに渡します (例: `burstci({ mode: process.env.XXX === "all" ? "all" : "select" })`)。変数名は自由です (burstci は読みません)。
+この action がするのは記録の保存と復元だけです。どのテストを流すかは burstci の設定の `mode` で決まり、この例の設定は `TEST_MODE` から受け取ります。
+
+```ts
+const mode = process.env.TEST_MODE === "all" ? "all" : "select";
+
+burstci({ mode });
+```
+
+どちらの値にするかは workflow が決めます。この例では main なら全部、それ以外 (PR・merge queue・他のブランチ・タグ) なら関係するテストだけを流します。
+変数名も条件も自由です。既定のブランチが別の名前なら `main` を置き換えます。
 
 ## 動き
 
-| 起きたこと | mode | テスト |
-| --- | --- | --- |
-| PR・merge queue | `select` | 変更に関係するテストだけを流します |
-| それ以外 (main への push など) | `all` | 全部のテストを流して記録を取ります |
-
-キャッシュの扱いはどちらの mode も同じです。
+キャッシュの扱いは、設定がどちらの mode を選んでも同じです。
 
 - job の始めに、今のブランチの最新の記録を戻します。ブランチに無ければ main の記録を使います。
-- 戻した後に同じブランチの古い記録を消し、job の終わりに今回の記録を残します。ブランチごと・job ごとに最新の 1 つだけが残ります。消すには `actions: write` が要ります (無い時は警告を出して残します)。
+- 戻した後に、[権限があれば](#古い記録を消す-任意)同じブランチの古い記録を消し、job の終わりに今回の記録を残します。消せた時は、ブランチごと・job ごとに最新の 1 つだけが残ります。
 - キャッシュの鍵は job 名と matrix の番号で分けるので、job ごとに別の記録を持ちます。
+
+## 古い記録を消す (任意)
+
+記録の保存と復元に `permissions` は要りません。
+古い記録を消すには `actions: write` 付きの token が要ります。無い時は古い記録を残して警告を出すだけで、job は落ちません。
+自動で消すには、この action を使う job に次を足します。
+
+```yaml
+permissions:
+  actions: write
+  contents: read
+```
+
+`permissions` を書くと、書いていない権限はなくなります。そのため `actions/checkout` が使う `contents: read` も一緒に書きます。job が他の権限を使うなら、それも足してください。
 
 ## 入力
 
 | 名前 | 既定 | 中身 |
 | --- | --- | --- |
-| `mode` | 空 (上の表のとおり起きたことで決める) | `select`・`all` |
+| `mode` | 空 (起きたことで決める) | output の `mode` を `select`・`all` に決めます。記録の扱いは変わりません |
 | `key` | job 名と matrix の番号 | キャッシュの鍵の区別 |
 | `token` | `github.token` | 古い記録を消す `actions: write` 付きの token |
 
@@ -48,7 +61,7 @@ steps:
 
 | 名前 | 中身 |
 | --- | --- |
-| `mode` | 決まった動き (`select`・`all`) |
+| `mode` | 使わなくても構いません。入力の `mode` の値。空なら PR・merge queue で `select`、それ以外で `all` |
 
 ## なぜ action なのか
 

@@ -6,41 +6,54 @@ An action that keeps [burstci](https://github.com/burstci/burstci) records in th
 Add one line before the step that runs your tests.
 
 ```yaml
-permissions:
-  actions: write
-  contents: read
-
 steps:
   - uses: actions/checkout@v7
-  - id: burstci
-    uses: burstci/setup@v1
+  - uses: burstci/setup@v1
   - ...
   - run: npx vitest run
     env:
-      XXX: ${{ steps.burstci.outputs.mode }}
+      TEST_MODE: ${{ github.ref_name == 'main' && 'all' || 'select' }}
 ```
 
 Put the action before the step that runs your tests, and set up the test tool with a burstci plugin such as `@burstci/vitest`.
-The action sets no environment variable: pass its `mode` output to your tests under a name your config reads, as in `burstci({ mode: process.env.XXX === "all" ? "all" : "select" })`. The variable name is up to you; burstci does not read it.
+The action only saves and restores the records. Which tests run is decided by the `mode` in your burstci config, and the config here takes it from `TEST_MODE`:
+
+```ts
+const mode = process.env.TEST_MODE === "all" ? "all" : "select";
+
+burstci({ mode });
+```
+
+The workflow decides the value: here `main` runs every test, and everything else (pull requests, merge queues, other branches, tags) runs only the related ones.
+The variable name and the condition are up to you; replace `main` if your default branch has another name.
 
 ## Behavior
 
-| Event | Mode | Tests |
-| --- | --- | --- |
-| Pull requests and merge queues | `select` | Runs only the tests related to the changes |
-| Anything else (for example a push to main) | `all` | Runs every test and records |
-
-Both modes use the cache the same way.
+The cache works the same way whichever mode your config picks.
 
 - At the start of the job, the action restores the latest record of the current branch, or the one from main when the branch has none.
-- After restoring, it deletes the older records of the same branch and saves the new one at the end of the job, so each branch keeps only its latest record per job. Deleting needs `actions: write`; without it the action warns and keeps them.
+- After restoring, it deletes the older records of the same branch when it is [allowed to](#deleting-older-records-optional), and saves the new one at the end of the job, so each branch then keeps only its latest record per job.
 - The cache key is split by job id and matrix index, so each job keeps its own record.
+
+## Deleting older records (optional)
+
+No `permissions` are needed to save and restore records.
+Deleting the older ones needs a token with `actions: write`; without it the action keeps them and prints a warning, and the job still passes.
+To have them deleted, add this to the job that uses this action:
+
+```yaml
+permissions:
+  actions: write
+  contents: read
+```
+
+Once `permissions` is written, every permission left out is removed, so `contents: read` is listed too for `actions/checkout`. Keep any others your job uses.
 
 ## Inputs
 
 | Name | Default | Meaning |
 | --- | --- | --- |
-| `mode` | Empty (decided by the event as above) | `select` or `all` |
+| `mode` | Empty (decided by the event) | Sets the `mode` output to `select` or `all`; it does not change how records are kept |
 | `key` | Job id and matrix index | Distinguishes cache keys |
 | `token` | `github.token` | Token with `actions: write` that deletes older records |
 
@@ -48,7 +61,7 @@ Both modes use the cache the same way.
 
 | Name | Meaning |
 | --- | --- |
-| `mode` | The resolved mode (`select` or `all`) |
+| `mode` | Optional to use. The `mode` input, or when it is empty, `select` on pull requests and merge queues and `all` otherwise |
 
 ## Why an action
 
