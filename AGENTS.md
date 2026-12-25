@@ -25,7 +25,7 @@
 
 ## Tools and dependencies
 
-- `action.yml` uses actions by their major version tag (`actions/cache@v6`), and the actions in this repository stay on the same majors.
+- `action.yml` and the workflows pin actions by commit SHA with the version in a trailing comment, because tags can be moved and `action.yml` runs in customers' jobs.
 - Stay within the actions already adopted, and fix problems inside them instead of proposing a switch.
 - Settle an action's behavior by reading its source, not only its README.
 - Lint workflows and `action.yml` with actionlint.
@@ -65,7 +65,7 @@
 
 - Do not copy the same logic into a second place.
 - No comments in code or configuration files; intent goes into names and structure.
-- The only exceptions are tool directives whose removal changes behavior (shebangs, linter directives, and the like).
+- The only exceptions are tool directives whose removal changes behavior (shebangs, linter directives, and the like) and the version after a pinned action.
 - No abbreviated identifiers (`opts` → `options`, `err` → `error`, `idx` → `index`), including inputs, outputs, environment variables, and cache keys.
 - Names describe what things are, and the same meaning keeps the same name as in `@burstci/core`.
 
