@@ -11,19 +11,22 @@ steps:
   - uses: burstci/setup@v1
   - ...
   - run: npx vitest run
+    env:
+      TEST_MODE: ${{ github.ref_name == 'main' && 'all' || 'select' }}
 ```
 
 テストを流す手順より前に置き、テストツールは `@burstci/vitest` などの burstci プラグインを入れた設定にします。
-この action がするのは記録の保存と復元だけです。どのテストを流すかは burstci の設定の `mode` で決まり、条件は自由に決められます。たとえば main ブランチでは全部、それ以外では関係するテストだけを流すなら、こう書きます。
+この action がするのは記録の保存と復元だけです。どのテストを流すかは burstci の設定の `mode` で決まり、この例の設定は `TEST_MODE` から受け取ります。
 
 ```ts
-const mode = process.env.GITHUB_REF_NAME === "main" ? "all" : "select";
+const mode = process.env.TEST_MODE === "all" ? "all" : "select";
 
 burstci({ mode });
 ```
 
-`GITHUB_REF_NAME` は GitHub Actions が入れる値です。既定のブランチが別の名前なら `main` を置き換えます。
-`pull_request_target` では PR の取り込み先のブランチ名が入るので、main 向けの PR でも全部のテストを流します。
+どちらの値にするかは workflow が決めます。この例では main なら全部、それ以外 (PR・merge queue) なら関係するテストだけを流します。
+変数名も条件も自由です。既定のブランチが別の名前なら `main` を置き換えます。
+`pull_request_target` では `github.ref_name` に PR の取り込み先のブランチ名が入るので、main 向けの PR でも全部のテストを流します。
 
 ## 動き
 
