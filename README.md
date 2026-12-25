@@ -24,9 +24,8 @@ const mode = process.env.TEST_MODE === "all" ? "all" : "select";
 burstci({ mode });
 ```
 
-The workflow decides the value: here `main` runs every test, and everything else (pull requests, merge queues) runs only the related ones.
+The workflow decides the value: here `main` runs every test, and everything else (pull requests, merge queues, other branches, tags) runs only the related ones.
 The variable name and the condition are up to you; replace `main` if your default branch has another name.
-On `pull_request_target`, `github.ref_name` is the base branch, so pull requests into `main` run every test there.
 
 ## Behavior
 
@@ -40,7 +39,7 @@ The cache works the same way whichever mode your config picks.
 
 No `permissions` are needed to save and restore records.
 Deleting the older ones needs a token with `actions: write`; without it the action keeps them and prints a warning, and the job still passes.
-To have them deleted, add this to the workflow or the job:
+To have them deleted, add this to the job that uses this action:
 
 ```yaml
 permissions:

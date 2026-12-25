@@ -24,9 +24,8 @@ const mode = process.env.TEST_MODE === "all" ? "all" : "select";
 burstci({ mode });
 ```
 
-どちらの値にするかは workflow が決めます。この例では main なら全部、それ以外 (PR・merge queue) なら関係するテストだけを流します。
+どちらの値にするかは workflow が決めます。この例では main なら全部、それ以外 (PR・merge queue・他のブランチ・タグ) なら関係するテストだけを流します。
 変数名も条件も自由です。既定のブランチが別の名前なら `main` を置き換えます。
-`pull_request_target` では `github.ref_name` に PR の取り込み先のブランチ名が入るので、main 向けの PR でも全部のテストを流します。
 
 ## 動き
 
@@ -40,7 +39,7 @@ burstci({ mode });
 
 記録の保存と復元に `permissions` は要りません。
 古い記録を消すには `actions: write` 付きの token が要ります。無い時は古い記録を残して警告を出すだけで、job は落ちません。
-自動で消すには、workflow か job に次を足します。
+自動で消すには、この action を使う job に次を足します。
 
 ```yaml
 permissions:
