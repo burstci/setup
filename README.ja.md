@@ -6,10 +6,6 @@
 テストを流す手順の前に 1 行足します。
 
 ```yaml
-permissions:
-  actions: write
-  contents: read
-
 steps:
   - uses: actions/checkout@v7
   - uses: burstci/setup@v1
@@ -27,14 +23,29 @@ burstci({ mode });
 ```
 
 `GITHUB_REF_NAME` は GitHub Actions が入れる値です。既定のブランチが別の名前なら `main` を置き換えます。
+`pull_request_target` では PR の取り込み先のブランチ名が入るので、main 向けの PR でも全部のテストを流します。
 
 ## 動き
 
 キャッシュの扱いは、設定がどちらの mode を選んでも同じです。
 
 - job の始めに、今のブランチの最新の記録を戻します。ブランチに無ければ main の記録を使います。
-- 戻した後に同じブランチの古い記録を消し、job の終わりに今回の記録を残します。ブランチごと・job ごとに最新の 1 つだけが残ります。消すには `actions: write` が要ります (無い時は警告を出して残します)。
+- 戻した後に、[権限があれば](#古い記録を消す-任意)同じブランチの古い記録を消し、job の終わりに今回の記録を残します。消せた時は、ブランチごと・job ごとに最新の 1 つだけが残ります。
 - キャッシュの鍵は job 名と matrix の番号で分けるので、job ごとに別の記録を持ちます。
+
+## 古い記録を消す (任意)
+
+記録の保存と復元に `permissions` は要りません。
+古い記録を消すには `actions: write` 付きの token が要ります。無い時は古い記録を残して警告を出すだけで、job は落ちません。
+自動で消すには、workflow か job に次を足します。
+
+```yaml
+permissions:
+  actions: write
+  contents: read
+```
+
+`permissions` を書くと、書いていない権限はなくなります。そのため `actions/checkout` が使う `contents: read` も一緒に書きます。job が他の権限を使うなら、それも足してください。
 
 ## 入力
 
