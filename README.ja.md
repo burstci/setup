@@ -1,5 +1,7 @@
 # burstci/setup
 
+**公式サイト: [burstci.com](https://burstci.com)**
+
 [English](README.md) | 日本語
 
 [burstci](https://github.com/burstci/burstci) の記録を GitHub Actions のキャッシュに置く action です。
