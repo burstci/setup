@@ -7,15 +7,15 @@ Add one line before the step that runs your tests.
 
 ```yaml
 steps:
-  - uses: actions/checkout@v7
+  ...
   - uses: burstci/setup@v1
-  - ...
+  ...
   - run: npx vitest run
     env:
       TEST_MODE: ${{ github.ref_name == 'main' && 'all' || 'select' }}
 ```
 
-Put the action before the step that runs your tests, and set up the test tool with a burstci plugin such as `@burstci/vitest`.
+Put the action after `actions/checkout`, which clears the workspace, and before the step that runs your tests, and set up the test tool with a burstci plugin such as `@burstci/vitest`.
 The action only saves and restores the records. Which tests run is decided by the `mode` in your burstci config, and the config here takes it from `TEST_MODE`:
 
 ```ts
