@@ -15,7 +15,7 @@ steps:
       TEST_MODE: ${{ github.ref_name == 'main' && 'all' || 'select' }}
 ```
 
-テストを流す手順より前に置き、テストツールは `@burstci/vitest` などの burstci プラグインを入れた設定にします。
+`actions/checkout` は作業フォルダを空にするので、その後、テストを流す手順より前に置きます。テストツールは `@burstci/vitest` などの burstci プラグインを入れた設定にします。
 この action がするのは記録の保存と復元だけです。どのテストを流すかは burstci の設定の `mode` で決まり、この例の設定は `TEST_MODE` から受け取ります。
 
 ```ts
